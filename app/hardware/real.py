@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 from app.config import get_settings
+from app.hardware import devices
 from app.hardware.base import (
     DriveState,
     HardwareError,
@@ -53,21 +54,34 @@ class RealHardware(TapeHardware):
             raise HardwareError(f"`{' '.join(argv)}` failed ({proc.returncode}): {detail}")
         return proc.stdout
 
-    def _drive_device(self, drive: int) -> str:
+    def _configured_drive(self, drive: int) -> str:
         try:
             return self.drives[drive]
         except IndexError as exc:
             raise HardwareError(f"no drive device configured for index {drive}") from exc
 
+    def _drive_device(self, drive: int) -> str:
+        """The drive's /dev/sg* node (what mkltfs/ltfs need), resolved now --
+        see app/hardware/devices.py for why this isn't just the config value."""
+        return devices.sg_device(self._configured_drive(drive))
+
     def _drive_st_device(self, drive: int) -> str:
+        """The drive's /dev/nst* node (what `mt` needs). An explicit
+        DRIVE_ST_DEVICES entry wins; otherwise derived from DRIVE_DEVICES."""
+        explicit = self.settings.drive_st_devices
+        if drive < len(explicit):
+            return explicit[drive]
+        return devices.st_device(self._configured_drive(drive))
+
+    def _drive_label(self, drive: int) -> str:
+        """Device shown on the Library page -- never raises, so a bad mapping
+        can't take the whole status view down with it."""
+        if drive >= len(self.drives):
+            return "?"
         try:
-            return self.settings.drive_st_devices[drive]
-        except IndexError as exc:
-            raise HardwareError(
-                f"no st-driver device configured for drive {drive} — set "
-                "DRIVE_ST_DEVICES in .env (e.g. /dev/nst0,/dev/nst1); `mt unlock` "
-                "needs the st node, not the SCSI-generic device used for mkltfs/ltfs"
-            ) from exc
+            return self._drive_device(drive)
+        except HardwareError:
+            return f"{self.drives[drive]} (unresolved)"
 
     # --- mtx status parsing ----------------------------------------------
 
@@ -87,7 +101,7 @@ class RealHardware(TapeHardware):
                     fs = re.search(r"\(Storage Element (\d+) Loaded\)", m.group(3))
                     from_slot = int(fs.group(1)) if fs else None
                 drives.append(DriveState(
-                    number=num, device=self._drive_device(num) if num < len(self.drives) else "?",
+                    number=num, device=self._drive_label(num),
                     loaded_barcode=barcode, loaded_from_slot=from_slot,
                     occupied=(m.group(2) == "Full"),
                 ))
@@ -152,8 +166,8 @@ class RealHardware(TapeHardware):
         self.load(cleaning_slot, drive)
         # LTO drives run the clean cycle automatically when a cleaning cartridge
         # is inserted; give it time, then put the cartridge back.
-        self._run(["mt", "-f", self._drive_device(drive), "status"], timeout=600)
+        self._run(["mt", "-f", self._drive_st_device(drive), "status"], timeout=600)
         self.unload(cleaning_slot, drive)
 
     def drive_raw_status(self, drive: int) -> str:
-        return self._run(["mt", "-f", self._drive_device(drive), "status"], timeout=120)
+        return self._run(["mt", "-f", self._drive_st_device(drive), "status"], timeout=120)

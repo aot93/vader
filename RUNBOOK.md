@@ -39,8 +39,8 @@ Copy `.env.example` → `.env`. Key values for a real run:
 |---|---|
 | `DATABASE_URL` | `postgresql+psycopg://vader:PASS@localhost:5432/vader` |
 | `HARDWARE_BACKEND` | `real` |
-| `CHANGER_DEVICE` | the changer `/dev/sg*` from `lsscsi -g` (type `mediumx`) |
-| `DRIVE_DEVICES` | comma-separated `/dev/nst*` for the two drives, in bay order |
+| `CHANGER_DEVICE` | the changer's `/dev/tape/by-id/*-changer` symlink |
+| `DRIVE_DEVICES` | each drive's `/dev/tape/by-id/` symlink, comma-separated, in bay order (resolved to the current `/dev/sg*` automatically) |
 | `LTFS_MOUNT_BASE` | e.g. `/mnt/ltfs` (must be writable; the app makes `driveN` subdirs) |
 | `DATA_DIR` | app working dir — manifests, exports, restores land here |
 | `BACKUP_DIR` | **a path on the network share**, not local disk (see §7) |

@@ -35,7 +35,7 @@ anything else is false.
 |---|---|---|
 | `HARDWARE_BACKEND` | `simulator` | `simulator` = in-memory library + directory-backed fake LTFS, no hardware needed. `real` = drive `mtx` / `mt` / `mkltfs` / `ltfs` via subprocess on this host. |
 | `CHANGER_DEVICE` | `/dev/sg3` | The changer's `/dev/sg*` node (type `mediumx` in `lsscsi -g`). **`real` only.** |
-| `DRIVE_DEVICES` | `/dev/nst0,/dev/nst1` | Comma-separated tape-drive nodes, **in physical bay order**. **`real` only.** |
+| `DRIVE_DEVICES` | `/dev/sg1,/dev/sg2` | Comma-separated tape drives, **in physical bay order**. Use each drive's `/dev/tape/by-id/` symlink — Vader resolves it to the drive's current `/dev/sg*` node on every command, so it survives reboots that renumber devices. **`real` only.** |
 | `LTFS_MOUNT_BASE` | `/mnt/ltfs` | Base mount directory; Vader mounts each drive at `<base>/driveN`. Must be writable. **`real` only.** |
 
 > Device nodes can move across reboots — prefer stable `/dev/tape/by-id/...`

@@ -58,22 +58,17 @@ class Settings:
     database_url: str = os.environ.get("DATABASE_URL", "sqlite:///./data/vader.sqlite3")
 
     hardware_backend: str = os.environ.get("HARDWARE_BACKEND", "simulator")
-    # changer_device and every entry in drive_devices must be a SCSI-generic
-    # (/dev/sg*) node, not a /dev/nst*//dev/st* (st-driver) node -- mkltfs/ltfs
-    # issue raw SG_IO ioctls that only /dev/sg* supports. Get the mapping from
-    # `lsscsi -g` (by device, not by index order).
+    # Prefer /dev/tape/by-id/ symlinks for all of these: /dev/sg* numbering
+    # moves across reboots on the passthrough HBA. Each drive_devices entry
+    # may be a by-id st symlink, an st/nst node or an sg node, in physical bay
+    # order; app/hardware/devices.py resolves it to the sg node mkltfs/ltfs
+    # need (and the nst node `mt` needs) at the moment of each command.
     changer_device: str = os.environ.get("CHANGER_DEVICE", "/dev/sg3")
     drive_devices: list[str] = field(
         default_factory=lambda: _list("DRIVE_DEVICES", ["/dev/sg1", "/dev/sg2"])
     )
-    # The st-driver counterpart of each drive_devices entry (/dev/nst0,
-    # /dev/nst1, ...), needed only for `mt` commands -- `mt` operates through
-    # the st driver's ioctls, which /dev/sg* nodes don't support (the reverse
-    # of the sg-only restriction on drive_devices above). Currently only used
-    # to clear a stuck SCSI PREVENT MEDIUM REMOVAL lock (`mt unlock`) after an
-    # unclean shutdown leaves a drive refusing to eject its tape. Get the
-    # mapping from `lsscsi -g` (matches by device, not by index order --
-    # nst index does not necessarily equal drive index).
+    # Optional override of the nst node used for `mt` commands, per drive.
+    # Derived from drive_devices when unset.
     drive_st_devices: list[str] = field(
         default_factory=lambda: _list("DRIVE_ST_DEVICES", [])
     )

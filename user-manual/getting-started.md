@@ -61,7 +61,7 @@ The settings you are most likely to change:
 | `DATABASE_URL` | `sqlite:///./data/vader.sqlite3` | Use `postgresql+psycopg://user:pass@host:5432/vader` for production. |
 | `HARDWARE_BACKEND` | `simulator` | `simulator` = fake library (no hardware). `real` = drive `mtx`/`mt`/`mkltfs`/`ltfs` on this host. |
 | `CHANGER_DEVICE` | `/dev/sg3` | The changer `/dev/sg*` node (from `lsscsi -g`), used only when `HARDWARE_BACKEND=real`. |
-| `DRIVE_DEVICES` | `/dev/nst0,/dev/nst1` | Comma-separated drive nodes, in physical bay order. |
+| `DRIVE_DEVICES` | `/dev/sg1,/dev/sg2` | Comma-separated tape drives, **in physical bay order**. Use each drive's `/dev/tape/by-id/` symlink — Vader resolves it to the drive's current `/dev/sg*` node on every command, so it survives reboots that renumber devices. **`real` only.** |
 | `LTFS_MOUNT_BASE` | `/mnt/ltfs` | Vader mounts each drive under `driveN` here; the directory must be writable. |
 | `DATA_DIR` | `./data` | Working directory — manifests, CSV exports and restore output land here. |
 | `BACKUP_DIR` | `./data/backups` | Where the backup job writes. **Point this at the network share**, not local disk. |
